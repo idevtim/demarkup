@@ -1,0 +1,30 @@
+Save an article to your notes, copy a code example into a README, or keep a local Markdown file you can edit later. DeMarkup converts the page in Chrome and puts the result on your clipboard or in a .md file.
+
+Choose what to keep
+
+• Main Content focuses on the article and skips navigation, ads and sidebars. Switch to Full Page when you want more of the page.
+• Use Pick Element to copy a single heading, link, table or code block. For a passage that spans several elements, highlight the text and right-click to copy the selection as Markdown.
+• To copy the main content without opening the popup, right-click the page or use Ctrl+Shift+M (Cmd+Shift+M on Mac). You can assign or change the shortcut at chrome://extensions/shortcuts.
+
+Make the Markdown fit your workflow
+
+• Keep headings, nested lists, links, fenced code blocks and tables. Choose your bullet, heading and link styles in Settings.
+• Add YAML front matter with the page title, URL and date for your notes.
+• Copy for LLM mode removes images and adds a source header when YAML is off. Check word and character counts and an estimated token count before pasting into a chat.
+
+What’s new in 1.1.1
+
+• Look for the new green DeMarkup icon in your toolbar and settings.
+• Shortcut and right-click actions now confirm when the copy succeeds. If a clipboard write fails in the popup, retry or download the file.
+• Downloads use the current page and selected mode, even after an earlier copy.
+• Pick Element preserves heading and link formatting. Short articles, repeated headings, code samples, nested lists and reference links convert more reliably.
+
+Privacy
+
+DeMarkup runs locally in Chrome. It never sends page content to a server or an AI service. There’s no tracking, and 1.1.1 requires no new permissions. Debug logging is off by default. New logs omit page titles and URLs.
+
+DeMarkup is open source under the MIT license.
+https://github.com/idevtim/demarkup
+
+Privacy policy
+https://github.com/idevtim/demarkup/blob/main/PRIVACY.md

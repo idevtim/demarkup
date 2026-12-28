@@ -1,20 +1,32 @@
-<p align="center">
-  <img src="images/header.svg" alt="DeMarkup — convert any webpage into clean Markdown" width="820">
-</p>
-
 # DeMarkup
 
-A Chrome extension that converts any webpage into clean, well-structured Markdown and copies it to your clipboard.
+Copy a web page, article or single element as Markdown, or save it as a `.md` file. DeMarkup runs locally in Chrome.
 
 **[Install from the Chrome Web Store](https://chromewebstore.google.com/detail/demarkup/dmajejnedpjiecfnpmmemkgnkideecfg)** · [Download latest release](https://github.com/idevtim/demarkup/releases/latest)
 
-![DeMarkup popup](images/screenshot.png)
+<p align="center">
+  <img src="images/screenshot.png" alt="DeMarkup 1.1.1 open over a sample article, showing Main Content, Full Page, Copy as Markdown, Download .md and Pick Element" width="820">
+</p>
+
+<details>
+<summary>See the element picker, Markdown output and settings</summary>
+
+![Pick Element preserves a selected heading as a Markdown heading](store/02-pick-element.png)
+
+![A downloaded Markdown file preserves a JavaScript code block and nested list](store/03-code-and-lists.png)
+
+![Copy for LLM includes the source URL, with an estimated token count in the popup](store/04-copy-for-llm.png)
+
+![DeMarkup settings alongside a file with YAML front matter and reference links](store/05-settings.png)
+
+</details>
 
 ## Features
 
-- **One-click conversion** — click the icon or press `Ctrl+Shift+M` / `Cmd+Shift+M`
+- **Copy with a shortcut** — press `Ctrl+Shift+M` / `Cmd+Shift+M`
 - **Smart content extraction** — pulls the main content, strips nav, ads, and clutter
 - **Full page mode** — toggle to convert the entire page instead
+- **Pick Element** — click a heading, link or other element to copy it as Markdown
 - **Selection support** — right-click to convert just highlighted text
 - **Download as .md** — save Markdown files named after the page
 - **Word/character/token counts** — useful for LLM context budgeting
@@ -41,6 +53,7 @@ A Chrome extension that converts any webpage into clean, well-structured Markdow
 ## Usage
 
 - **Click the icon** to open the popup, then click "Copy as Markdown" or "Download .md"
+- **Pick Element** highlights the element under your pointer. Click to copy it or press `Esc` to cancel.
 - **Keyboard shortcut**: `Ctrl+Shift+M` (Windows/Linux) or `Cmd+Shift+M` (Mac)
 - **Right-click** any page for "Copy page as Markdown" or select text and right-click for "Copy selection as Markdown"
 
