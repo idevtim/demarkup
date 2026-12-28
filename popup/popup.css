@@ -50,7 +50,7 @@ body {
 /* ── Header ── */
 .header {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
   margin-bottom: 20px;
   padding-bottom: 14px;
@@ -72,6 +72,10 @@ body {
   display: flex;
   align-items: baseline;
   gap: 8px;
+}
+
+.brand img {
+  align-self: center;
 }
 
 h1 {

@@ -86,6 +86,8 @@ demarkup/
 │   └── logger.js             # Debug logging with export
 ├── icons/
 │   ├── icon-16.png
+│   ├── icon-24.png
+│   ├── icon-32.png
 │   ├── icon-48.png
 │   └── icon-128.png
 └── manifest.json
