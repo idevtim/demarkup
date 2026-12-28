@@ -93,24 +93,6 @@ window.__demarkupPick = function(options) {
     '  white-space: nowrap;',
     '  display: none;',
     '}',
-    '#__demarkup-toast {',
-    '  position: fixed;',
-    '  bottom: 24px;',
-    '  left: 50%;',
-    '  transform: translateX(-50%);',
-    '  background: #1e5a34;',
-    '  color: #eef3ef;',
-    '  padding: 10px 18px;',
-    '  border-radius: 8px;',
-    '  font-family: -apple-system, BlinkMacSystemFont, sans-serif;',
-    '  font-size: 13px;',
-    '  font-weight: 500;',
-    '  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);',
-    '  z-index: 2147483647;',
-    '  pointer-events: none;',
-    '  animation: __demarkup-fade 0.2s ease;',
-    '}',
-    '@keyframes __demarkup-fade { from { opacity: 0; transform: translate(-50%, 8px); } to { opacity: 1; transform: translate(-50%, 0); } }'
   ].join('\n');
   document.head.appendChild(style);
   document.body.classList.add('__demarkup-picking');
@@ -221,16 +203,10 @@ window.__demarkupPick = function(options) {
     cleanup();
 
     try {
-      const clone = target.cloneNode(true);
-      const result = convertElementToMarkdown(clone, options, false);
-      if (result.error) {
-        showToast(result.error, true);
-        return;
-      }
-      navigator.clipboard.writeText(result.markdown).then(
-        function() { showToast('Copied ' + result.stats.words + ' words'); },
-        function(err) { showToast('Copy failed: ' + err.message, true); }
-      );
+      // Turndown processes children only. Preserve the picked root's own Markdown.
+      const wrapper = document.createElement('div');
+      wrapper.appendChild(target.cloneNode(true));
+      window.__demarkupCopy(convertElementToMarkdown(wrapper, options, false));
     } catch (err) {
       showToast('Conversion failed: ' + err.message, true);
     }
@@ -253,15 +229,52 @@ window.__demarkupPick = function(options) {
   return { activated: true };
 };
 
+window.__demarkupCopy = async function(result) {
+  if (result.error) {
+    showToast(result.error, true);
+    return result;
+  }
+
+  try {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(result.markdown);
+    } else {
+      // Non-secure pages don't expose the async Clipboard API.
+      let written = false;
+      const copy = event => {
+        event.preventDefault();
+        event.clipboardData.setData('text/plain', result.markdown);
+        written = true;
+      };
+      document.addEventListener('copy', copy, true);
+      try {
+        if (!document.execCommand('copy') || !written) throw new Error('Copy unavailable');
+      } finally {
+        document.removeEventListener('copy', copy, true);
+      }
+    }
+    const { words } = result.stats;
+    showToast('Copied ' + words + (words === 1 ? ' word' : ' words'));
+    return { stats: result.stats };
+  } catch {
+    const error = 'Copy failed. Try copying from the DeMarkup popup.';
+    showToast(error, true);
+    return { error };
+  }
+};
+
 function showToast(message, isError) {
   const existing = document.getElementById('__demarkup-toast');
   if (existing) existing.remove();
   const toast = document.createElement('div');
   toast.id = '__demarkup-toast';
   toast.textContent = message;
-  if (isError) {
-    toast.style.background = '#d4604a';
-  }
+  toast.setAttribute('role', 'status');
+  // Feedback also appears after picker cleanup and on shortcut/menu copies.
+  toast.style.cssText = 'position:fixed;bottom:24px;left:50%;transform:translateX(-50%);' +
+    'z-index:2147483647;padding:10px 18px;border-radius:8px;color:#fff;' +
+    'font:500 13px system-ui,sans-serif;box-shadow:0 4px 16px #0004;pointer-events:none';
+  toast.style.background = isError ? '#a53e30' : '#1e5a34';
   document.body.appendChild(toast);
   setTimeout(function() {
     if (toast.parentNode) toast.remove();
@@ -280,6 +293,7 @@ function convertElementToMarkdown(sourceElement, options, aggressiveClean) {
     headingStyle: options.headingStyle === 'setext' ? 'setext' : 'atx',
     bulletListMarker: options.bulletStyle || '-',
     linkStyle: options.linkStyle === 'referenced' ? 'referenced' : 'inlined',
+    preformattedCode: true,
     codeBlockStyle: 'fenced',
     emDelimiter: '*',
     strongDelimiter: '**',
@@ -325,25 +339,30 @@ function convertElementToMarkdown(sourceElement, options, aggressiveClean) {
       const classes = (node.getAttribute('class') || '') + ' ' + (inner.getAttribute('class') || '');
       const langMatch = classes.match(/(?:language-|lang-|highlight-)([a-z0-9+_-]+)/i);
       const lang = langMatch ? langMatch[1] : '';
-      let text = extractCodeText(inner)
+      const text = extractCodeText(inner)
         .replace(/^\n+/, '')
         .replace(/\n+$/, '')
         .replace(/[ \t]+$/gm, '');
-      text = stripLineNumbers(text);
       if (!text.trim()) return '';
-      return '\n\n```' + lang + '\n' + text + '\n```\n\n';
+      // A Markdown example can itself contain fenced code.
+      let fence = '```';
+      for (const run of text.match(/`{3,}/g) || []) {
+        if (run.length >= fence.length) fence = run + '`';
+      }
+      return '\n\n' + fence + lang + '\n' + text + '\n' + fence + '\n\n';
     }
   });
 
   let markdown = turndownService.turndown(sourceElement);
-  markdown = cleanMarkdown(markdown);
+  markdown = cleanMarkdown(markdown, options.includeLlmContext);
+  if (!markdown) return { error: 'No content found to convert' };
 
   if (options.includeMetadata) {
     const date = new Date().toISOString().split('T')[0];
     const frontMatter = [
       '---',
-      'title: "' + pageTitle.replace(/"/g, '\\"') + '"',
-      'url: "' + pageUrl + '"',
+      'title: ' + JSON.stringify(pageTitle),
+      'url: ' + JSON.stringify(pageUrl),
       'date: "' + date + '"',
       '---',
       '',
@@ -352,17 +371,14 @@ function convertElementToMarkdown(sourceElement, options, aggressiveClean) {
     markdown = frontMatter + markdown;
   }
 
-  if (options.includeLlmContext) {
-    markdown = optimizeForLlm(markdown);
+  if (options.includeLlmContext && !options.includeMetadata) {
     const contentType = detectContentType(sourceElement, pageUrl);
     const header = '# ' + pageTitle + '\n\n'
       + '> **Source:** ' + pageUrl + '\n'
       + '> **Type:** ' + contentType + '\n'
       + '> **Extracted:** ' + new Date().toISOString().split('T')[0] + '\n\n'
       + '---\n\n';
-    if (!options.includeMetadata) {
-      markdown = header + markdown;
-    }
+    markdown = header + markdown;
   }
 
   const words = markdown.split(/\s+/).filter(function(w) { return w.length > 0; }).length;
@@ -378,68 +394,34 @@ function convertElementToMarkdown(sourceElement, options, aggressiveClean) {
 }
 
 function extractMainContent() {
-  // Priority-ordered content selectors
-  var selectors = [
-    'article[role="main"]',
-    'main article',
-    'main',
-    'article',
-    '[role="main"]',
-    '.post-content',
-    '.article-content',
-    '.entry-content',
-    '.content',
-    '#content',
-    '.post',
-    '.article'
+  const excluded = 'nav, aside, footer, [hidden], [aria-hidden="true"], [role="navigation"], [role="complementary"], #__demarkup-toast, #__demarkup-hint, #__demarkup-tag';
+  // Short articles still outrank a long sidebar. Check beyond hidden mobile duplicates.
+  const selectors = [
+    'article[role="main"]', 'main', '[role="main"]', 'article',
+    '.post-content', '.article-content', '.entry-content', '.content', '#content', '.post', '.article'
   ];
-
-  for (var i = 0; i < selectors.length; i++) {
-    var el = document.querySelector(selectors[i]);
-    if (el && el.textContent.trim().length > 100) {
-      return el.cloneNode(true);
+  for (const selector of selectors) {
+    for (const el of document.querySelectorAll(selector)) {
+      if (el.closest(excluded) || !el.getClientRects().length) continue;
+      const length = el.textContent.trim().length;
+      if (length > 100 || (length && el.matches('article, main, [role="main"]'))) {
+        return el.cloneNode(true);
+      }
     }
   }
 
-  // Fallback: find the largest text block
-  var candidates = document.querySelectorAll('div, section');
-  var best = null;
-  var bestLength = 0;
-
-  for (var j = 0; j < candidates.length; j++) {
-    var candidate = candidates[j];
-    var text = candidate.textContent.trim();
-    if (text.length > bestLength) {
-      if (candidate === document.body || candidate === document.documentElement) continue;
-      if (candidate.children.length > 50) continue;
-      bestLength = text.length;
+  // A small standalone widget is rarely a better choice than the whole page.
+  let best = document.body;
+  let bestLength = 100;
+  for (const candidate of document.querySelectorAll('div, section')) {
+    if (candidate.children.length > 50 || candidate.closest(excluded) || !candidate.getClientRects().length) continue;
+    const length = candidate.textContent.trim().length;
+    if (length > bestLength) {
+      bestLength = length;
       best = candidate;
     }
   }
-
-  if (best) return best.cloneNode(true);
-  return document.body.cloneNode(true);
-}
-
-function stripLineNumbers(text) {
-  var lines = text.split('\n');
-  var numberLineIndices = [];
-  var expected = 1;
-  for (var i = 0; i < lines.length; i++) {
-    var trimmed = lines[i].trim();
-    if (/^\d+$/.test(trimmed) && parseInt(trimmed, 10) === expected) {
-      numberLineIndices.push(i);
-      expected++;
-    }
-  }
-  if (numberLineIndices.length < 3) return text;
-  var skip = {};
-  for (var k = 0; k < numberLineIndices.length; k++) skip[numberLineIndices[k]] = true;
-  var result = [];
-  for (var j = 0; j < lines.length; j++) {
-    if (!skip[j]) result.push(lines[j]);
-  }
-  return result.join('\n');
+  return best.cloneNode(true);
 }
 
 function extractCodeText(node) {
@@ -453,12 +435,13 @@ function extractCodeText(node) {
       out += child.nodeValue;
     } else if (child.nodeType === 1) {
       var cls = child.getAttribute && (child.getAttribute('class') || '');
-      if (GUTTER.test(cls) || child.getAttribute && child.getAttribute('data-line-number') != null) {
+      // A numbered row may contain the actual source. Only discard gutter elements.
+      if (GUTTER.test(cls)) {
         continue;
       }
       if (child.nodeName === 'BR') {
         out += '\n';
-      } else if (BLOCK.test(child.nodeName)) {
+      } else if (BLOCK.test(child.nodeName) || child.hasAttribute('data-line-number')) {
         var inner = extractCodeText(child);
         if (!inner.trim()) continue;
         if (out && !/\n$/.test(out)) out += '\n';
@@ -513,17 +496,18 @@ function cleanContent(container, aggressive) {
   // Always remove: non-content elements
   var removeSelectors = [
     'script', 'style', 'noscript', 'iframe', 'svg',
-    'input', 'button', 'form', 'select', 'textarea'
+    'input', 'button', 'form', 'select', 'textarea',
+    '#__demarkup-toast', '#__demarkup-hint', '#__demarkup-tag', '#__demarkup-overlay'
   ];
 
   // Always remove: page chrome (nav/sidebar/footer/try-it panels)
   removeSelectors = removeSelectors.concat([
-    'nav', 'aside', 'header', 'footer',
+    'nav', 'aside', 'header:not(:has(h1, h2, h3, h4, h5, h6))', 'footer',
     '[role="navigation"]', '[role="complementary"]',
     '[role="banner"]', '[role="contentinfo"]',
-    '[aria-hidden="true"]',
+    '[aria-hidden="true"]', '[hidden]',
     '.sidebar', '.nav', '.menu', '.toc', '.table-of-contents',
-    '.header', '.footer',
+    '.header:not(:has(h1, h2, h3, h4, h5, h6))', '.footer',
     '.cookie-banner', '.cookie-notice', '.cookie-consent',
     // Stoplight Elements nav/TOC (class names vary, often hash-suffixed)
     '.sl-elements-table-of-contents',
@@ -566,19 +550,14 @@ function cleanContent(container, aggressive) {
     }
   }
 
-  // Remove hidden elements
-  var allEls = container.querySelectorAll('*');
-  for (var k = 0; k < allEls.length; k++) {
-    var style = allEls[k].getAttribute('style') || '';
-    if (
-      style.indexOf('display: none') !== -1 || style.indexOf('display:none') !== -1 ||
-      style.indexOf('visibility: hidden') !== -1 || style.indexOf('visibility:hidden') !== -1
-    ) {
-      allEls[k].remove();
-    }
+  for (const el of container.querySelectorAll('[style]')) {
+    if (el.style.display === 'none' || el.style.visibility === 'hidden') el.remove();
+  }
+  for (const table of container.querySelectorAll('table')) {
+    if (!table.rows.length) table.remove();
   }
 
-  // Always unwrap javascript: / unsafe:javascript: links (UI-only actions, not real navigation)
+  // Unwrap javascript: / unsafe:javascript: links (UI-only actions, not real navigation)
   var jsLinks = container.querySelectorAll('a[href^="javascript:"], a[href^="unsafe:javascript:"]');
   for (var ji = 0; ji < jsLinks.length; ji++) {
     var jsText = jsLinks[ji].textContent.trim();
@@ -632,36 +611,17 @@ function cleanContent(container, aggressive) {
       }
     }
 
-    // Remove duplicate sections (keep first occurrence of headings with same text)
-    var headings = container.querySelectorAll('h1, h2, h3, h4, h5, h6');
-    var seenHeadings = {};
-    for (var si = 0; si < headings.length; si++) {
-      var headingText = headings[si].textContent.trim();
-      if (seenHeadings[headingText]) {
-        // Remove everything between this duplicate heading and the next heading
-        var dupeSection = headings[si];
-        var nextEl = dupeSection.nextElementSibling;
-        while (nextEl && !nextEl.matches('h1, h2, h3, h4, h5, h6')) {
-          var toRemove = nextEl;
-          nextEl = nextEl.nextElementSibling;
-          toRemove.remove();
+    // Only unwrap known redirects. A normal link can have its own url parameter.
+    for (const link of container.querySelectorAll('a[href*="url="]')) {
+      try {
+        const redirect = new URL(link.getAttribute('href'), document.baseURI);
+        if (!/^(www\.)?linkedin\.com$/.test(redirect.hostname) || redirect.pathname !== '/safety/go/') continue;
+        const destination = new URL(redirect.searchParams.get('url'));
+        if (destination.protocol === 'http:' || destination.protocol === 'https:') {
+          link.setAttribute('href', destination.href);
         }
-        dupeSection.remove();
-      } else {
-        seenHeadings[headingText] = true;
-      }
-    }
-
-    // Unwrap tracking/redirect URLs (e.g., linkedin.com/safety/go/?url=...)
-    var allLinks = container.querySelectorAll('a[href]');
-    for (var ri = 0; ri < allLinks.length; ri++) {
-      var href = allLinks[ri].getAttribute('href') || '';
-      var redirectMatch = href.match(/[?&]url=([^&]+)/);
-      if (redirectMatch) {
-        try {
-          var decoded = decodeURIComponent(redirectMatch[1]);
-          allLinks[ri].setAttribute('href', decoded);
-        } catch (e) {}
+      } catch {
+        // Keep malformed links as written.
       }
     }
 
@@ -670,6 +630,7 @@ function cleanContent(container, aggressive) {
     var videoPatterns = /^(Video Player is loading|Current Time|Duration|Loaded:|Stream Type|Remaining Time|chapters|descriptions off|captions off|captions settings)/i;
     var textNodes = [];
     while (walker.nextNode()) {
+      if (walker.currentNode.parentElement.closest('pre, code')) continue;
       if (videoPatterns.test(walker.currentNode.textContent.trim())) {
         textNodes.push(walker.currentNode);
       }
@@ -682,7 +643,7 @@ function cleanContent(container, aggressive) {
 }
 
 function resolveUrls(container) {
-  var base = document.location.href;
+  var base = document.baseURI;
 
   var links = container.querySelectorAll('a[href]');
   for (var i = 0; i < links.length; i++) {
@@ -732,9 +693,6 @@ function optimizeForLlm(markdown) {
   markdown = markdown.replace(/(#\w+\s*){3,}/g, function(match) {
     return match.replace(/\s+/g, ' ').trim() + '\n';
   });
-
-  // Remove orphaned link reference definitions
-  markdown = markdown.replace(/^\s*\[[^\]]*\]:\s*https?:\/\/\S+\s*$/gm, '');
 
   // Remove lines that are just a URL (no context)
   markdown = markdown.replace(/^\s*https?:\/\/\S+\s*$/gm, '');
@@ -788,18 +746,6 @@ function optimizeForLlm(markdown) {
     markdown = markdown.replace(sectionRegex, '');
   }
 
-  // Strip leading tabs/spaces from lines (except code blocks)
-  var inCodeBlock = false;
-  var lines = markdown.split('\n');
-  for (var li = 0; li < lines.length; li++) {
-    if (/^```/.test(lines[li].trim())) {
-      inCodeBlock = !inCodeBlock;
-    } else if (!inCodeBlock) {
-      lines[li] = lines[li].replace(/^[\t ]+/, '');
-    }
-  }
-  markdown = lines.join('\n');
-
   // Clean up excessive blank lines and separators
   markdown = markdown.replace(/\n{3,}/g, '\n\n');
   markdown = markdown.replace(/(\n---\s*){2,}/g, '\n\n---\n');
@@ -837,7 +783,26 @@ function detectContentType(sourceElement, url) {
   return 'Web Page';
 }
 
-function cleanMarkdown(markdown) {
+// Prose cleanup must never change examples, including blank lines and literal URLs.
+function cleanMarkdown(markdown, forLlm) {
+  const chunks = [];
+  let start = 0;
+  function appendProse(text) {
+    const cleaned = cleanProse(text);
+    if (cleaned) chunks.push(forLlm ? optimizeForLlm(cleaned) : cleaned);
+  }
+  const blocks = /^([ \t>]*)(`{3,})[^`\n]*\n[\s\S]*?^\1\2[ \t]*$/gm;
+
+  for (const match of markdown.matchAll(blocks)) {
+    appendProse(markdown.slice(start, match.index));
+    chunks.push(match[0]);
+    start = match.index + match[0].length;
+  }
+  appendProse(markdown.slice(start));
+  return chunks.filter(Boolean).join('\n\n');
+}
+
+function cleanProse(markdown) {
   var lines = markdown.split('\n');
   var cleaned = [];
   var noisePatterns = [

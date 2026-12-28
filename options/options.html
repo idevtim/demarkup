@@ -72,7 +72,12 @@
 
     <section>
       <h2>Debug Logs</h2>
-      <p class="hint">Export logs to attach to bug reports. Logs include conversion events and errors — no page content is captured.</p>
+      <label class="toggle-row">
+        <span>Record debug logs on this device</span>
+        <input type="checkbox" id="debugEnabled">
+        <span class="toggle-switch"></span>
+      </label>
+      <p class="hint">Off by default. New logs include actions, errors, and word and character counts. Older logs may contain page URLs. Clear them before recording a new report.</p>
       <div class="log-actions">
         <button id="export-logs-btn" class="log-btn">Export Logs</button>
         <button id="clear-logs-btn" class="log-btn log-btn-danger">Clear Logs</button>

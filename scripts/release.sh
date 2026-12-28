@@ -56,6 +56,7 @@ zip -r "$ZIP_PATH" \
   popup/ \
   options/ \
   lib/ \
+  fonts/ \
   icons/ \
   -x "*.DS_Store" 2>&1
 

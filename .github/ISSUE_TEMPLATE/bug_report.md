@@ -16,7 +16,7 @@ labels: bug
 3. See [result]
 
 **Debug logs**
-Export logs from Settings > Export Logs and attach the JSON file here.
+Optional. In Settings, clear older logs (they may contain URLs), enable debug logging, reproduce the problem, then disable logging. Review the exported JSON before sharing.
 
 **Environment**
 - DeMarkup version:

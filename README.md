@@ -21,7 +21,7 @@ A Chrome extension that converts any webpage into clean, well-structured Markdow
 - **Copy for LLM** mode — adds page title and URL as context, strips images and noise
 - **YAML front matter** — optional metadata header
 - **Configurable** — bullet style, heading style, link style
-- **Debug logging** — built-in log capture with export for bug reports
+- **Optional debug logging** — record diagnostic events on this device for bug reports
 - **Privacy-first** — no API calls, no tracking, everything runs locally
 
 ## Install
@@ -58,11 +58,12 @@ Click the gear icon in the popup or go to the extension's options page:
 
 If something doesn't convert correctly on a particular page:
 
-1. Open the extension's **Settings** page
-2. Click **Export Logs** to download a JSON log file
-3. [Open a bug report](https://github.com/idevtim/demarkup/issues/new?template=bug_report.md) and attach the log file
+1. In **Settings → Debug Logs**, clear any existing logs. Versions before 1.1.1 may have saved page URLs.
+2. Enable **Record debug logs on this device** and reproduce the issue.
+3. Turn logging off, then click **Export Logs**.
+4. Review the file before attaching it to a [bug report](https://github.com/idevtim/demarkup/issues/new?template=bug_report.md).
 
-Logs include conversion events, errors, and page metadata — no personal content is captured.
+Logging is off by default. New records contain timestamps, action names, outcomes and counts. They omit page URLs, titles and Markdown.
 
 ## Project Structure
 

@@ -92,7 +92,15 @@ section:last-of-type {
 }
 
 .toggle-row input[type="checkbox"] {
-  display: none;
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+
+.toggle-row input:focus-visible + .toggle-switch {
+  outline: 2px solid var(--green-bright);
+  outline-offset: 3px;
 }
 
 .toggle-switch {

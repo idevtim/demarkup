@@ -20,6 +20,10 @@ No build step, no dependencies to install.
 4. Verify context menu, keyboard shortcut (`Cmd+Shift+M`), and popup all work
 5. Open a PR
 
+## Browser regression tests
+
+With Node.js and Playwright available, install Playwright's Chromium build with `npx playwright install chromium` and run `node --test tests/extension.test.cjs`. Playwright is only used for tests. The suite creates a temporary extension copy with access to an offline fixture site, invokes the registered menu and shortcut handlers, and substitutes a test clipboard. The distribution manifest is unchanged.
+
 ## Project Overview
 
 | Directory | Purpose |

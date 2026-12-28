@@ -11,7 +11,12 @@ const charCount = document.getElementById('char-count');
 const tokenCount = document.getElementById('token-count');
 
 let currentMode = 'main';
-let lastResult = null;
+
+function resetFeedback() {
+  for (const button of [copyBtn, downloadBtn]) button.classList.remove('success');
+  statsEl.classList.add('hidden');
+  errorEl.classList.add('hidden');
+}
 
 // Display version from manifest
 document.getElementById('version-tag').textContent = `v${chrome.runtime.getManifest().version}`;
@@ -27,6 +32,7 @@ chrome.storage.sync.get({ conversionMode: 'main' }, (items) => {
 
 // Mode toggle
 modeMain.addEventListener('click', () => {
+  resetFeedback();
   currentMode = 'main';
   modeMain.classList.add('active');
   modeFull.classList.remove('active');
@@ -34,6 +40,7 @@ modeMain.addEventListener('click', () => {
 });
 
 modeFull.addEventListener('click', () => {
+  resetFeedback();
   currentMode = 'full';
   modeFull.classList.add('active');
   modeMain.classList.remove('active');
@@ -45,86 +52,57 @@ settingsBtn.addEventListener('click', () => {
   chrome.runtime.openOptionsPage();
 });
 
-// Copy
-copyBtn.addEventListener('click', async () => {
-  copyBtn.disabled = true;
-  copyBtn.classList.add('loading');
-  errorEl.classList.add('hidden');
+// Always convert at the time of the action. The page or mode can change after a copy.
+copyBtn.addEventListener('click', () => runAction(copyBtn));
+downloadBtn.addEventListener('click', () => runAction(downloadBtn));
+pickBtn.addEventListener('click', () => runAction(pickBtn));
 
-  const result = await convert();
-  copyBtn.classList.remove('loading');
+async function runAction(button) {
+  const controls = [copyBtn, downloadBtn, pickBtn, modeMain, modeFull];
+  for (const control of controls) control.disabled = true;
+  resetFeedback();
+  button.classList.add('loading');
 
-  if (result.error) {
-    showError(result.error);
-    copyBtn.disabled = false;
-    return;
+  try {
+    const result = await chrome.runtime.sendMessage(button === pickBtn
+      ? { action: 'pickElement' }
+      : { action: 'convert', options: { mode: currentMode } });
+    if (!result || result.error) {
+      showError(result?.error || 'No response from DeMarkup. Please try again.');
+      return;
+    }
+    if (button === pickBtn) {
+      window.close();
+      return;
+    }
+    if (button === copyBtn) {
+      try {
+        await navigator.clipboard.writeText(result.markdown);
+      } catch {
+        showError('Could not copy to the clipboard. Try again or download the Markdown file.');
+        return;
+      }
+    } else {
+      downloadMarkdown(result);
+    }
+    showStats(result.stats);
+    showSuccess(button);
+  } catch {
+    showError('DeMarkup could not finish. Reload the tab and try again.');
+  } finally {
+    button.classList.remove('loading');
+    for (const control of controls) control.disabled = false;
   }
+}
 
-  lastResult = result;
-  await navigator.clipboard.writeText(result.markdown);
-  showStats(result.stats);
-  showSuccess(copyBtn);
-});
-
-// Download
-downloadBtn.addEventListener('click', async () => {
-  downloadBtn.disabled = true;
-  downloadBtn.classList.add('loading');
-  errorEl.classList.add('hidden');
-
-  let result = lastResult;
-  if (!result) {
-    result = await convert();
-  }
-
-  downloadBtn.classList.remove('loading');
-
-  if (result.error) {
-    showError(result.error);
-    downloadBtn.disabled = false;
-    return;
-  }
-
-  lastResult = result;
-  showStats(result.stats);
-
-  // Create and download file
-  const filename = sanitizeFilename(result.title || 'page') + '.md';
+function downloadMarkdown(result) {
   const blob = new Blob([result.markdown], { type: 'text/markdown' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = filename;
+  a.download = (sanitizeFilename(result.title || '') || 'page') + '.md';
   a.click();
-  URL.revokeObjectURL(url);
-
-  showSuccess(downloadBtn);
-});
-
-// Pick element
-pickBtn.addEventListener('click', () => {
-  pickBtn.disabled = true;
-  errorEl.classList.add('hidden');
-
-  chrome.runtime.sendMessage({ action: 'pickElement' }, (response) => {
-    if (response && response.error) {
-      showError(response.error);
-      pickBtn.disabled = false;
-      return;
-    }
-    window.close();
-  });
-});
-
-async function convert() {
-  return new Promise((resolve) => {
-    chrome.runtime.sendMessage(
-      { action: 'convert', options: { mode: currentMode } },
-      (response) => {
-        resolve(response || { error: 'No response from background script' });
-      }
-    );
-  });
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 function showStats(stats) {
@@ -140,7 +118,6 @@ function showError(message) {
 }
 
 function showSuccess(btn) {
-  btn.disabled = false;
   btn.classList.add('success');
   setTimeout(() => {
     btn.classList.remove('success');

@@ -18,6 +18,8 @@ shortcutsLink.addEventListener('click', (e) => {
     setTimeout(() => {
       shortcutsLink.textContent = 'chrome://extensions/shortcuts';
     }, 2000);
+  }).catch(() => {
+    shortcutsLink.textContent = 'Copy this address manually: chrome://extensions/shortcuts';
   });
 });
 
@@ -44,6 +46,15 @@ for (const key of fields) {
     });
   });
 }
+
+// Logging is opt-in per device, separate from synced conversion preferences.
+const debugEnabled = document.getElementById('debugEnabled');
+chrome.storage.local.get({ debugEnabled: false }, (items) => {
+  debugEnabled.checked = items.debugEnabled;
+});
+debugEnabled.addEventListener('change', () => {
+  chrome.storage.local.set({ debugEnabled: debugEnabled.checked });
+});
 
 // Debug log export
 const exportLogsBtn = document.getElementById('export-logs-btn');
