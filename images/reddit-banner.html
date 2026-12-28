@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>DeMarkup Reddit banners</title>
+    <!-- Capture main at 2× on macOS. Desktop is 1072 × 128, #mobile is 1080 × 128. -->
+    <link rel="stylesheet" href="../fonts/font-face.css">
+    <style>
+        * { box-sizing: border-box; margin: 0; }
+        body { font-family: -apple-system, BlinkMacSystemFont, system-ui, sans-serif; }
+        main {
+            position: relative;
+            overflow: hidden;
+            isolation: isolate;
+            display: flex;
+            align-items: center;
+            width: 1072px;
+            height: 128px;
+            padding: 0 56px 0 68px;
+            gap: 32px;
+            white-space: nowrap;
+            color: #eef3ef;
+            background: radial-gradient(ellipse 37% 170% at 88% 50%, #215735, transparent 85%),
+                        linear-gradient(110deg, #1b3826, #111a15 30%, #101d15);
+        }
+        .brand { display: flex; align-items: center; gap: 12px; font-size: 34px; font-weight: 700; letter-spacing: -.035em; }
+        .brand img { width: 52px; }
+        .message { border-left: 1px solid rgb(255 255 255 / 22%); padding-left: 32px; }
+        h1 { font-size: 34px; line-height: 1.1; letter-spacing: -.035em; word-spacing: 1px; }
+        h1 span { color: #70e09b; }
+        p { display: flex; align-items: center; gap: 14px; margin-top: 9px; font-size: 16px; font-weight: 500; color: #b8c8bc; }
+        p span { padding-left: 14px; border-left: 1px solid rgb(255 255 255 / 26%); }
+        .art { flex: none; margin-left: auto; }
+        body { font-family: 'DM Sans', system-ui, sans-serif; }
+        main::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            z-index: -1;
+            background: radial-gradient(#70e09b44 1px, transparent 1.3px) 0 0 / 14px 14px;
+            mask-image: linear-gradient(90deg, black, transparent 20%, transparent 64%, black);
+        }
+        .brand { font-family: 'Instrument Serif', Georgia, serif; font-weight: 400; font-size: 42px; letter-spacing: -.015em; }
+        h1 { font-weight: 600; }
+        .art { display: flex; gap: 15px; align-items: center; }
+        .page, .file { border-radius: 10px; box-shadow: 0 4px #8caba0, 0 14px 16px #0004; }
+        .page { transform: rotate(-7deg); }
+        .file { transform: rotate(7deg); }
+        .arrow { color: #70e09b; }
+        #mobile:target { width: 1080px; gap: 25px; }
+        #mobile:target .brand { font-size: 40px; }
+        #mobile:target .brand img { width: 62px; }
+        #mobile:target .message { padding-left: 25px; }
+        #mobile:target h1 { font-size: 39px; }
+        #mobile:target p { display: none; }
+        #mobile:target .brand { font-size: 50px; }
+        #mobile:target .art { gap: 9px; }
+        #mobile:target .page { width: 78px; height: 57px; }
+    </style>
+</head>
+<body>
+    <main id="mobile">
+        <div class="brand"><img src="../icons/icon-128.png" alt="">DeMarkup</div>
+        <div class="message">
+            <h1>Web pages to <span>Markdown.</span></h1>
+            <p>Chrome extension <span>Runs locally in your browser</span></p>
+        </div>
+        <div class="art" aria-hidden="true">
+            <svg class="page" width="100" height="73" viewBox="0 0 100 73" fill="none">
+                <rect width="100" height="73" rx="10" fill="#fff"/>
+                <path d="M0 15H100" stroke="#d0dbd8"/>
+                <path d="M10 8h17" stroke="#819b94" stroke-width="4" stroke-dasharray=".1 7" stroke-linecap="round"/>
+                <rect x="9" y="23" width="50" height="19" rx="3" fill="#86cbb1"/>
+                <rect x="65" y="23" width="26" height="41" rx="3" fill="#dde7e5"/>
+                <path d="M11 49h45M11 56h45M11 63h29" stroke="#79918c" stroke-width="3" stroke-linecap="round"/>
+            </svg>
+            <svg class="arrow" width="34" height="24" viewBox="0 0 34 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M2 12h29M21 2l10 10-10 10"/>
+            </svg>
+            <svg class="file" width="67" height="82" viewBox="0 0 67 82">
+                <path d="M0 10Q0 0 10 0H45L67 22V72Q67 82 57 82H10Q0 82 0 72Z" fill="#eef3ef"/>
+                <path d="M45 0V14Q45 22 53 22H67Z" fill="#8ec8a4"/>
+                <text x="32" y="56" text-anchor="middle" fill="#126136" font-family="Menlo, monospace" font-size="24" font-weight="bold">.md</text>
+            </svg>
+        </div>
+    </main>
+</body>
+</html>
