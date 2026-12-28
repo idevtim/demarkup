@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 128 128" role="img" aria-label="DeMarkup">
+  <defs>
+    <radialGradient id="green" cx="30%" cy="-6%" r="112%">
+      <stop stop-color="#2ccb73"/>
+      <stop offset=".52" stop-color="#139451"/>
+      <stop offset="1" stop-color="#064629"/>
+    </radialGradient>
+    <linearGradient id="paper" x2="0" y2="1">
+      <stop stop-color="#fff"/>
+      <stop offset="1" stop-color="#effff4"/>
+    </linearGradient>
+    <linearGradient id="fold" x2="0" y2="1">
+      <stop stop-color="#85d5a5"/>
+      <stop offset="1" stop-color="#e1ffeb"/>
+    </linearGradient>
+    <linearGradient id="arrow" x2=".2" y2="1">
+      <stop stop-color="#ecfff4"/>
+      <stop offset="1" stop-color="#8affbf"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#green)" d="M0 0h128v128H0z"/>
+  <path fill="url(#fold)" d="M25 36H41V75Q41 78 38 78H28Q25 78 25 75ZM87 36H103V75Q103 78 100 78H90Q87 78 87 75Z"/>
+  <path fill="url(#paper)" d="M25 38Q25 30 33 30H38Q42 30 45 34L64 53 83 34Q86 30 90 30H95Q103 30 103 38V52L94 44 68 70Q64 74 60 70L34 44 25 52Z"/>
+  <path fill="url(#arrow)" d="M56 81Q56 79 58 79H70Q72 79 72 81V90H84Q88 90 85 93L66 110Q64 112 62 110L43 93Q40 90 44 90H56Z"/>
+</svg>
